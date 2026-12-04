@@ -17,3 +17,11 @@
 		abort
 	}
 }
+
+*.dev.example.com {
+	tls {
+		resolvers 1.1.1.1
+	}
+
+	reverse_proxy 127.0.0.1:28080
+}

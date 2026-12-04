@@ -41,3 +41,16 @@ To use deduplication agent [bees](https://github.com/Zygo/bees):
 ```
 
 > Note: Use the UUID from `btrfs filesystem show` output.
+
+## Rclone mounts
+
+`templates/systemd/user/rclone-mount@.service` mounts an rclone remote at `~/mnt/<remote>` (the instance name is the remote name from `rclone.conf`, see `templates/rclone/rclone.conf`):
+
+```bash
+$ cp templates/rclone/rclone.conf ~/.config/rclone/rclone.conf
+$ cp templates/systemd/user/rclone-mount@.service ~/.config/systemd/user/
+$ systemctl --user daemon-reload
+$ systemctl --user enable --now rclone-mount@server-media
+```
+
+To mount a subpath instead of `/`, set `REMOTE_PATH` in a drop-in (`systemctl --user edit rclone-mount@<remote>`).

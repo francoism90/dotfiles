@@ -34,3 +34,9 @@ The image is built locally, so `podman auto-update` skips it. It is rebuilt on e
 $ systemctl --user restart caddy.service
 $ systemctl --user reload caddy.service
 ```
+
+## Second user behind Caddy
+
+Only one user can bind ports 80 and 443. Another user on the same host (e.g. `dev`) runs its own proxy on a high port in plain HTTP, and this Caddy forwards its wildcard domain to it, terminating TLS. The `*.dev.example.com` block in the `Caddyfile` forwards to `127.0.0.1:28080`; remove it if you don't need it.
+
+For a [Pods](https://github.com/foxws/pods) proxy, install it as the other user with `--proxy-ports 28080,28443 --behind-proxy`, and point `*.dev.example.com` to the server in your local DNS. Caddy keeps the `Host` header, so the other proxy routes by hostname as usual.
