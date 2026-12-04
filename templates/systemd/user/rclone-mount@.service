@@ -16,11 +16,9 @@ ExecStart=/usr/bin/rclone mount %i:${REMOTE_PATH} %h/mnt/%i \
   --vfs-cache-min-free-space 10G \
   --vfs-fast-fingerprint \
   --dir-cache-time 1m \
-  --vfs-cache-max-age 15s \
-  --no-seek \
+  --vfs-cache-max-age 24h \
   --async-read=true \
   --buffer-size 32M \
-  --sftp-concurrency 4 \
   --sftp-chunk-size 32k \
   --sftp-ciphers="aes128-gcm@openssh.com aes256-gcm@openssh.com"
 ExecStop=/usr/bin/fusermount3 -uz %h/mnt/%i
