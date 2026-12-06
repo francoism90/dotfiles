@@ -22,13 +22,21 @@ The host is Bazzite (Fedora Atomic, immutable). Don't suggest `dnf` on the host.
 
 Use Podman and quadlets, not Docker or Compose.
 
+Quadlets live in `~/.config/containers/systemd/`; their units are named `<name>.service` and containers `systemd-<name>`. When a unit fails, check `systemctl --user status` and `journalctl --user -u <unit>` first.
+
+On the host, prefer drop-ins (`*.d/` directories) over editing shipped units or configs. Layer packages with rpm-ostree only as a last resort.
+
+Never print secret values. Reference them by name (Podman secrets, env vars).
+
 ## Code
 
 For Laravel, PHP, JavaScript and TypeScript work, follow the Spatie guidelines. Use the skills from <https://github.com/spatie/guidelines-skills> if installed, otherwise <https://spatie.be/guidelines>.
 
 In examples and placeholders, use `example.com`, `example.org` or `*.test`, never real domains. Use fictional names, companies and data, not real people or brands.
 
-Before using a library or framework API, check the docs for the version in the lockfile (`composer.lock`, `package-lock.json`, `bun.lock`, etc.).
+Before using a library or framework API, check the docs for the version in the lockfile (`composer.lock`, `pnpm-lock.yaml`, etc.).
+
+Use pnpm for JavaScript packages, unless the project already uses another package manager.
 
 ## Laravel
 

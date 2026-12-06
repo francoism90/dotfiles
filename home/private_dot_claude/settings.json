@@ -23,7 +23,8 @@
             "Read(~/.config/git/credentials)",
             "Read(~/.config/containers/auth.json)",
             "Read(/run/user/*/containers/auth.json)",
-            "Read(~/.gnupg/**)"
+            "Read(~/.gnupg/**)",
+            "Bash(podman secret inspect --showsecret*)"
         ],
         "defaultMode": "auto"
     },
