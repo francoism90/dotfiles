@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# Encode every video in a folder with ab-av1 to a VMAF target, at most 1080p.
+# Runs inside the "encode" distrobox and re-enters it when started on the host.
+set -euo pipefail
+
+usage() {
+    cat <<'EOF'
+Usage: encode-batch [options] [DIR]
+
+Encode every video in DIR (default: ~/Videos/Encode) into DIR/out as MKV.
+Audio and subtitles are copied. Originals are never touched.
+
+Options:
+  -g, --gpu nvidia|cpu   hevc_nvenc on the NVIDIA GPU, or libsvtav1 on the CPU (default: nvidia)
+  -v, --vmaf N           Minimum VMAF score (default: 95)
+  -p, --percent N        Skip a file unless the encode is at most N% of its size (default: 80)
+  -r, --retry            Retry files that failed or were skipped before
+  -n, --dry-run          List the files that would be encoded
+  -h, --help             Show this help
+
+Env: ENCODE_BOX names the distrobox (default: encode).
+EOF
+}
+
+if [[ ! -f /run/.containerenv ]]; then
+    tty_flag=()
+    [[ -t 0 && -t 1 ]] || tty_flag=(-T)
+    exec distrobox enter "${tty_flag[@]}" "${ENCODE_BOX:-encode}" -- bash "$(realpath "$0")" "$@"
+fi
+
+gpu=nvidia
+vmaf=95
+percent=80
+retry=false
+dry_run=false
+dir="$HOME/Videos/Encode"
+
+while (($#)); do
+    case $1 in
+        -g | --gpu) gpu=$2; shift 2 ;;
+        -v | --vmaf) vmaf=$2; shift 2 ;;
+        -p | --percent) percent=$2; shift 2 ;;
+        -r | --retry) retry=true; shift ;;
+        -n | --dry-run) dry_run=true; shift ;;
+        -h | --help) usage; exit 0 ;;
+        -*) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
+        *) dir=$1; shift ;;
+    esac
+done
+
+scale="scale=-2:'min(1080,ih)'"
+
+case $gpu in
+    nvidia)
+        encoder_args=(
+            -e hevc_nvenc --preset p6
+            --enc spatial-aq=1 --enc temporal-aq=1 --enc rc-lookahead=32
+            --enc-input hwaccel=cuda
+            --pix-format yuv420p10le
+        )
+        ;;
+    cpu)
+        encoder_args=(-e libsvtav1 --preset 6 --pix-format yuv420p10le)
+        ;;
+    *)
+        echo "Unknown --gpu: $gpu (use nvidia or cpu)" >&2
+        exit 2
+        ;;
+esac
+
+out_dir="$dir/out"
+tmp_dir="$dir/tmp"
+log="$dir/encode.log"
+failed="$dir/.encode-failed"
+
+mkdir -p "$out_dir" "$tmp_dir"
+touch "$failed"
+
+trap 'echo; echo "Interrupted." >&2; exit 130' INT
+
+shopt -s nullglob nocaseglob
+files=("$dir"/*.{mkv,mp4,m4v,avi,mov,wmv,webm,ts,mpg,mpeg})
+
+if ((${#files[@]} == 0)); then
+    echo "No videos in $dir"
+    exit 0
+fi
+
+human() { numfmt --to=iec --suffix=B "$1"; }
+
+log_line() { printf '%s\t%s\n' "$(date '+%F %T')" "$*" | tee -a "$log"; }
+
+done_count=0
+fail_count=0
+
+for src in "${files[@]}"; do
+    name=$(basename "${src%.*}")
+    out="$out_dir/$name.mkv"
+
+    if [[ -e $out ]]; then
+        continue
+    fi
+
+    if ! $retry && grep -Fxq -- "$src" "$failed"; then
+        continue
+    fi
+
+    if $dry_run; then
+        echo "$src"
+        continue
+    fi
+
+    echo
+    echo "==> $name ($gpu)"
+
+    rc=0
+    ab-av1 auto-encode \
+        -i "$src" -o "$out" \
+        "${encoder_args[@]}" \
+        --vfilter "$scale" \
+        --min-vmaf "$vmaf" \
+        --max-encoded-percent "$percent" \
+        --verify \
+        --temp-dir "$tmp_dir" || rc=$?
+
+    if ((rc == 0)) && [[ -e $out ]]; then
+        grep -vFx -- "$src" "$failed" >"$failed.new" || true
+        mv "$failed.new" "$failed"
+        in_size=$(stat -c %s "$src")
+        out_size=$(stat -c %s "$out")
+        log_line "done" "$name" "$(human "$in_size") -> $(human "$out_size")" "saved $(human $((in_size - out_size)))"
+        done_count=$((done_count + 1))
+    else
+        grep -Fxq -- "$src" "$failed" || echo "$src" >>"$failed"
+        log_line "skip" "$name" "exit $rc (no CRF reached VMAF $vmaf within $percent%, or an error)"
+        fail_count=$((fail_count + 1))
+    fi
+done
+
+rmdir "$tmp_dir" 2>/dev/null || true
+
+if ! $dry_run; then
+    echo
+    echo "Encoded $done_count, skipped or failed $fail_count. Log: $log"
+fi

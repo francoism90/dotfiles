@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Copy, move or mirror a folder with rsync, locally or over SSH.
+set -euo pipefail
+
+usage() {
+    cat <<'EOF'
+Usage: media-sync [options] SRC DEST [-- RSYNC_ARGS...]
+
+Copy the contents of SRC into DEST. Either side may be local or remote
+(user@host:/path, sent over SSH).
+
+Modes (default: copy):
+  -m, --move     Delete each source file after it was copied
+  -M, --mirror   Make DEST match SRC: delete files in DEST that are not in SRC
+
+Options:
+  -C, --cvs-exclude   Skip VCS and temp files (.git, *.swp, ...)
+  -n, --dry-run       Show what would happen, change nothing
+  -y, --yes           Don't ask before --mirror deletes
+  -h, --help          Show this help
+
+Examples:
+  media-sync --move ~/Videos/Import/ user@server.test:/srv/media/import/
+  media-sync --mirror /srv/media/ user@nas.test:/volume1/backup/media/
+  media-sync --move /mnt/downloads/videos/ /mnt/library/videos/queue/
+EOF
+}
+
+mode=copy
+yes=false
+args=(--archive --human-readable --partial --info=progress2)
+
+while (($#)); do
+    case $1 in
+        -m | --move) mode=move; shift ;;
+        -M | --mirror) mode=mirror; shift ;;
+        -C | --cvs-exclude) args+=(--cvs-exclude); shift ;;
+        -n | --dry-run) args+=(--dry-run --itemize-changes); shift ;;
+        -y | --yes) yes=true; shift ;;
+        -h | --help) usage; exit 0 ;;
+        --) shift; break ;;
+        -*) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
+        *)
+            if [[ -z ${src-} ]]; then src=$1
+            elif [[ -z ${dest-} ]]; then dest=$1
+            else echo "Too many arguments: $1" >&2; exit 2
+            fi
+            shift
+            ;;
+    esac
+done
+
+if [[ -z ${src-} || -z ${dest-} ]]; then
+    usage >&2
+    exit 2
+fi
+
+args+=("$@")
+
+is_remote() { [[ $1 =~ ^[^/]*: ]]; }
+
+# Copy the folder's contents, not the folder itself.
+if ! is_remote "$src" && [[ -d $src && $src != */ ]]; then
+    src="$src/"
+fi
+
+case $mode in
+    move) args+=(--remove-source-files) ;;
+    mirror)
+        args+=(--delete)
+        if ! $yes && [[ ! " ${args[*]} " =~ " --dry-run " ]]; then
+            read -rp "Delete files in $dest that are not in $src? [y/N] " answer
+            [[ $answer == [yY] ]] || exit 1
+        fi
+        ;;
+esac
+
+rsync "${args[@]}" "$src" "$dest"
+
+# rsync leaves empty folders behind after --remove-source-files.
+if [[ $mode == move ]] && ! is_remote "$src" && [[ ! " ${args[*]} " =~ " --dry-run " ]]; then
+    find "$src" -mindepth 1 -type d -empty -delete
+fi
+
+echo "Done: $mode $src -> $dest"
