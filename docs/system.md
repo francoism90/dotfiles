@@ -7,6 +7,15 @@ Instead, append kernel parameters using `rpm-ostree kargs --append "module.param
 
 To list current kernel parameters, use `rpm-ostree kargs` and `rpm-ostree kargs --editor` to open an editor.
 
+## Sysctl
+
+Bazzite ships its own tuning in `/usr/lib/sysctl.d/`. `templates/sysctl.d/99-local.conf` adds network buffers and unprivileged ports:
+
+```bash
+# cp templates/sysctl.d/99-local.conf /etc/sysctl.d/
+# sysctl --system
+```
+
 ## Mount Options
 
 See <https://discussion.fedoraproject.org/t/root-mount-options-are-ignored-in-fedora-atomic-desktops-42/148562> for details.

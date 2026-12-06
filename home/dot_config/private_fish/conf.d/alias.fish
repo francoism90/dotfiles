@@ -12,9 +12,4 @@ if status is-interactive
     if not functions -q ll
         alias ll='ls -l'
     end
-
-    # VS Code (Flatpak)
-    alias vsc='flatpak run com.visualstudio.code'
-    alias code='flatpak run com.visualstudio.code'
-
 end

@@ -48,10 +48,6 @@ alias pvol='podman volume'
 alias pnet='podman network'
 alias pprune='podman system prune -a'
 
-# VS Code (Flatpak)
-alias vsc='flatpak run com.visualstudio.code'
-alias code='flatpak run com.visualstudio.code'
-
 # Toolbox / Distrobox
 alias tbe='toolbox enter'
 alias tbr='toolbox run'
