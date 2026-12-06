@@ -18,8 +18,6 @@
             "Read(**/.env.*)",
             "Edit(**/.env)",
             "Edit(**/.env.*)",
-            "Write(**/.env)",
-            "Write(**/.env.*)",
             "Read(~/.config/gh/hosts.yml)",
             "Read(~/.git-credentials)",
             "Read(~/.config/git/credentials)",
