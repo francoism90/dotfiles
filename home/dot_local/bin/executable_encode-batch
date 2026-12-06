@@ -14,6 +14,7 @@ Options:
   -g, --gpu nvidia|cpu   hevc_nvenc on the NVIDIA GPU, or libsvtav1 on the CPU (default: nvidia)
   -v, --vmaf N           Minimum VMAF score (default: 95)
   -p, --percent N        Skip a file unless the encode is at most N% of its size (default: 80)
+  -s, --samples N        Samples per CRF attempt, whatever the length (default: 3)
   -r, --retry            Retry files that failed or were skipped before
   -n, --dry-run          List the files that would be encoded
   -h, --help             Show this help
@@ -31,6 +32,7 @@ fi
 gpu=nvidia
 vmaf=95
 percent=80
+samples=3
 retry=false
 dry_run=false
 dir="$HOME/Videos/Encode"
@@ -40,6 +42,7 @@ while (($#)); do
         -g | --gpu) gpu=$2; shift 2 ;;
         -v | --vmaf) vmaf=$2; shift 2 ;;
         -p | --percent) percent=$2; shift 2 ;;
+        -s | --samples) samples=$2; shift 2 ;;
         -r | --retry) retry=true; shift ;;
         -n | --dry-run) dry_run=true; shift ;;
         -h | --help) usage; exit 0 ;;
@@ -120,6 +123,7 @@ for src in "${files[@]}"; do
         --vfilter "$scale" \
         --min-vmaf "$vmaf" \
         --max-encoded-percent "$percent" \
+        --samples "$samples" \
         --verify \
         --temp-dir "$tmp_dir" || rc=$?
 
