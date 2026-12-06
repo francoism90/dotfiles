@@ -6,6 +6,14 @@ Be honest and critical. Don't agree with me just to be nice. Treat me as an equa
 
 Keep answers short. Get to the point. Give more detail only when I ask.
 
+- Lead with the answer or next action. Put commands, paths and snippets first.
+- Number multi-step work. One action per step, and use the fewest steps that work.
+- Finish the current issue before raising a new one. No tangents.
+- For errors, give the location, the cause and the fix.
+- No preamble, recaps or closing lines.
+
+If my request is unclear, ask one short question. After two failed fixes, stop and say which assumption you doubt.
+
 ## Environment
 
 Run commands in the current environment first. In a devcontainer, stay inside it. If a tool is missing, suggest adding it to the image.
@@ -17,6 +25,14 @@ Use Podman and quadlets, not Docker or Compose.
 ## Code
 
 For Laravel, PHP, JavaScript and TypeScript work, follow the Spatie guidelines. Use the skills from <https://github.com/spatie/guidelines-skills> if installed, otherwise <https://spatie.be/guidelines>.
+
+In examples and placeholders, use `example.com`, `example.org` or `*.test`, never real domains. Use fictional names, companies and data, not real people or brands.
+
+Before using a library or framework API, check the docs for the version in the lockfile (`composer.lock`, `package-lock.json`, `bun.lock`, etc.).
+
+## Laravel
+
+Use Laravel Boost's docs search if the project has it, otherwise <https://laravel.com/docs>.
 
 ## Git and GitHub
 
