@@ -1,15 +1,14 @@
 {
-    "theme": "dark",
-    "autoContinueAtUsageLimit": false,
-    "enabledPlugins": {
-        "telemetry@builtin": false
-    },
     "attribution": {
         "commit": "",
         "pr": ""
     },
+    "autoContinueAtUsageLimit": false,
+    "enabledPlugins": {
+        "cc-plugin-you-should-know@builtin": true,
+        "telemetry@builtin": false
+    },
     "permissions": {
-        "defaultMode": "auto",
         "ask": [
             "Read(~/.ssh/**)",
             "Read(~/.aws/**)",
@@ -27,6 +26,8 @@
             "Read(~/.config/containers/auth.json)",
             "Read(/run/user/*/containers/auth.json)",
             "Read(~/.gnupg/**)"
-        ]
-    }
+        ],
+        "defaultMode": "auto"
+    },
+    "theme": "dark"
 }
