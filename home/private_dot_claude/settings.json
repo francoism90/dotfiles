@@ -27,5 +27,6 @@
         ],
         "defaultMode": "auto"
     },
+    "switchModelsOnFlag": true,
     "theme": "dark"
 }
