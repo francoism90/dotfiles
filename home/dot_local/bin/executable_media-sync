@@ -16,6 +16,7 @@ Modes (default: copy):
 Options:
   -C, --cvs-exclude   Skip VCS and temp files (.git, *.swp, ...)
   -n, --dry-run       Show what would happen, change nothing
+  -v, --verbose       List each file that is sent or deleted
   -y, --yes           Don't ask before --mirror deletes
   -h, --help          Show this help
 
@@ -36,6 +37,7 @@ while (($#)); do
         -M | --mirror) mode=mirror; shift ;;
         -C | --cvs-exclude) args+=(--cvs-exclude); shift ;;
         -n | --dry-run) args+=(--dry-run --itemize-changes); shift ;;
+        -v | --verbose) args+=(--itemize-changes); shift ;;
         -y | --yes) yes=true; shift ;;
         -h | --help) usage; exit 0 ;;
         --) shift; break ;;
