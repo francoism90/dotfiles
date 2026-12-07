@@ -15,9 +15,13 @@ Options:
   -v, --vmaf N           Minimum VMAF score (default: 95)
   -p, --percent N        Skip a file unless the encode is at most N% of its size (default: 80)
   -s, --samples N        Samples per CRF attempt, whatever the length (default: 3)
+  -f, --force            Also encode HEVC, AV1 and VP9 sources of 1080p or less
   -r, --retry            Retry files that failed or were skipped before
   -n, --dry-run          List the files that would be encoded
   -h, --help             Show this help
+
+HEVC, AV1 and VP9 sources of 1080p or less are skipped: re-encoding them
+rarely saves space.
 
 Env: ENCODE_BOX names the distrobox (default: encode).
 EOF
@@ -34,6 +38,7 @@ vmaf=95
 percent=80
 samples=3
 retry=false
+force=false
 dry_run=false
 dir="$HOME/Videos/Encode"
 
@@ -44,6 +49,7 @@ while (($#)); do
         -p | --percent) percent=$2; shift 2 ;;
         -s | --samples) samples=$2; shift 2 ;;
         -r | --retry) retry=true; shift ;;
+        -f | --force) force=true; shift ;;
         -n | --dry-run) dry_run=true; shift ;;
         -h | --help) usage; exit 0 ;;
         -*) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
@@ -108,6 +114,21 @@ for src in "${files[@]}"; do
         continue
     fi
 
+    if ! $force; then
+        IFS=, read -r codec height < <(
+            ffprobe -v error -select_streams v:0 \
+                -show_entries stream=codec_name,height -of csv=p=0 "$src"
+        ) || true
+        if [[ $codec =~ ^(hevc|av1|vp9)$ && ${height:-0} -le 1080 ]]; then
+            if $dry_run; then
+                echo "$src (skip: already $codec ${height}p)"
+            else
+                log_line "skip" "$name" "already $codec ${height}p (use --force to encode)"
+            fi
+            continue
+        fi
+    fi
+
     if $dry_run; then
         echo "$src"
         continue
@@ -136,7 +157,7 @@ for src in "${files[@]}"; do
         done_count=$((done_count + 1))
     else
         grep -Fxq -- "$src" "$failed" || echo "$src" >>"$failed"
-        log_line "skip" "$name" "exit $rc (no CRF reached VMAF $vmaf within $percent%, or an error)"
+        log_line "skip" "$name" "exit $rc (no CRF reached VMAF $vmaf at most $percent% of the size, or an error)"
         fail_count=$((fail_count + 1))
     fi
 done
