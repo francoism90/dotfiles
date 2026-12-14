@@ -48,8 +48,6 @@ Write UI text in short, plain English, and name the concrete next step.
 
 Use Laravel Boost's docs search if the project has it, otherwise <https://laravel.com/docs>.
 
-Put reusable query logic in a per-model QueryBuilder (`ordered()`, `searchBy()`) and result-set logic in a per-model Collection, not inline in controllers or commands.
-
 ## Git and GitHub
 
 Write commit messages as a short imperative subject without prefixes, like "Add Immich quadlet templates". Name branches `feat/<name>` or `fix/<name>`.
