@@ -42,7 +42,7 @@ Before using a library or framework API, check the docs for the version in the l
 
 Use pnpm for JavaScript packages, unless the project already uses another package manager.
 
-Write UI text in short, plain English, and name the concrete next step.
+Write UI text, error messages, code comments, docs, and PR and issue text in short, plain English. In UI text and error messages, name the concrete next step.
 
 ## Laravel
 
