@@ -58,6 +58,6 @@ Use the gh CLI for GitHub questions and operations.
 
 Never mention Claude or other AI agents in commit messages, PR descriptions, PR comments, or issue comments.
 
-Never copy real domains, IPs, hostnames or usernames from pasted output into commits, PRs, issues, comments or docs. Use placeholders.
+Never put real domains, hostnames, usernames, or IP, MAC or email addresses in commits, PRs, issues, comments or docs, whether they come from pasted text, command output or files. Use placeholders.
 
 Keep PR descriptions short. No headings or "Test plan". Cover the main changes. Small examples are fine.
