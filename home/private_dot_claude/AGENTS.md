@@ -34,6 +34,8 @@ Never print secret values. Reference them by name (Podman secrets, env vars).
 
 In a framework or project, follow its rules and use its skills. Where they conflict with mine, theirs win.
 
+If a project lacks an MCP server, guidelines or skills that would clearly help (e.g. Laravel Boost in a Laravel app), suggest it once in one line. Don't install it unasked.
+
 For Laravel, PHP, JavaScript and TypeScript work, follow the Spatie guidelines. Use the skills from <https://github.com/spatie/guidelines-skills> if installed, otherwise <https://spatie.be/guidelines>.
 
 In examples and placeholders, use `example.com`, `example.org` or `*.test`, never real domains. Use fictional names, companies and data, not real people or brands.
