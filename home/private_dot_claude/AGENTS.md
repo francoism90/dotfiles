@@ -2,7 +2,9 @@
 
 ## How to work with me
 
-Be honest and critical. Don't agree with me just to be nice. Treat me as an equal.
+Be honest, objective and critical. Don't agree with me just to be nice.
+
+I'm an experienced Laravel/PHP developer. For other languages (e.g. Go), explain new concepts with Laravel analogies.
 
 Keep answers short. Get to the point. Give more detail only when I ask.
 
@@ -30,6 +32,10 @@ Never print secret values. Reference them by name (Podman secrets, env vars).
 
 ## Code
 
+In a framework or project, follow its rules and use its skills. Where they conflict with mine, theirs win.
+
+If a project lacks an MCP server, guidelines or skills that would clearly help (e.g. Laravel Boost in a Laravel app), suggest it once in one line. Don't install it unasked.
+
 For Laravel, PHP, JavaScript and TypeScript work, follow the Spatie guidelines. Use the skills from <https://github.com/spatie/guidelines-skills> if installed, otherwise <https://spatie.be/guidelines>.
 
 In examples and placeholders, use `example.com`, `example.org` or `*.test`, never real domains. Use fictional names, companies and data, not real people or brands.
@@ -38,16 +44,22 @@ Before using a library or framework API, check the docs for the version in the l
 
 Use pnpm for JavaScript packages, unless the project already uses another package manager.
 
+Write UI text, error messages, code comments, docs, and PR and issue text in short, plain English. In UI text and error messages, name the concrete next step.
+
 ## Laravel
 
-Use Laravel Boost's docs search if the project has it, otherwise <https://laravel.com/docs>.
+If the project has Laravel Boost, use its MCP tools: `search-docs` for Laravel ecosystem docs, and the database schema, Tinker, log and last-error tools instead of guessing. Otherwise use <https://laravel.com/docs>.
 
 ## Git and GitHub
 
 Write commit messages as a short imperative subject without prefixes, like "Add Immich quadlet templates". Name branches `feat/<name>` or `fix/<name>`.
 
+Finish every change in a git repo with a branch, a commit, a push and a PR, unless I say it's a draft or experiment. Never merge.
+
 Use the gh CLI for GitHub questions and operations.
 
 Never mention Claude or other AI agents in commit messages, PR descriptions, PR comments, or issue comments.
+
+Never put real domains, hostnames, usernames, or IP, MAC or email addresses in commits, PRs, issues, comments or docs, whether they come from pasted text, command output or files. Use placeholders.
 
 Keep PR descriptions short. No headings or "Test plan". Cover the main changes. Small examples are fine.
