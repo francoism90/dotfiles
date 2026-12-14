@@ -1,6 +1,6 @@
 [Unit]
 Description=Restic backup of app volumes
-# Photos are backed up afterwards, with the apps running again
+# Photos are backed up afterwards, with the apps running again, then old snapshots are pruned
 OnSuccess=restic-photos.service
 StartLimitIntervalSec=4h
 StartLimitBurst=6

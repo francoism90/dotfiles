@@ -1,5 +1,6 @@
 [Unit]
 Description=Restic backup of photos
+OnSuccess=restic-prune.service
 StartLimitIntervalSec=4h
 StartLimitBurst=6
 
@@ -14,9 +15,8 @@ Secret=restic-password,type=env,target=RESTIC_PASSWORD
 Secret=restic-ssh-key,type=mount,target=/root/.ssh/id_ed25519,mode=0600
 Secret=restic-known-hosts,type=mount,target=/root/.ssh/known_hosts,mode=0644
 Environment=RESTIC_REPOSITORY=sftp:restic@nas.home.example.com:/backup/restic
-Entrypoint=/bin/sh
-# Prunes all snapshots; apps and photos are kept apart, as their paths differ
-Exec=-c "restic backup --tag photos --exclude /source/photos/thumbs --exclude /source/photos/encoded-video /source/photos && restic forget --prune --keep-daily 7 --keep-weekly 4 --keep-monthly 6"
+# Waits for a lock held by a manual restic-nas run
+Exec=--retry-lock 1h backup --tag photos --exclude /source/photos/thumbs --exclude /source/photos/encoded-video /source/photos
 
 [Service]
 Type=oneshot
