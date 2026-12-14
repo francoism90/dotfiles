@@ -2,10 +2,13 @@
 
 Restic (`backup/`) backs up Vaultwarden, Memos, Homarr and the Immich photos to a Synology NAS over SFTP. Backups are encrypted and deduplicated, so each run only sends what changed.
 
-The timer runs on Monday, Wednesday and Friday at 10:30 (Amsterdam time). The NAS is on from 10:00 to 18:00, so this gives it time to boot and leaves room for retries and long runs. Each run has two steps:
+The timer runs on Monday, Wednesday and Friday at 10:30 (Amsterdam time). The NAS is on from 10:00 to 18:00, so this gives it time to boot and leaves room for retries and long runs. Each run has three steps:
 
 1. `restic-apps` checks that the NAS is reachable. If it isn't, it fails without stopping anything and retries every 30 minutes, up to 6 times. Otherwise it stops Vaultwarden, Memos and Homarr, so their SQLite databases aren't copied mid-write, backs up their volumes and starts them again, even if the backup failed. This takes seconds.
-2. When that succeeds, `restic-photos` backs up the photos while the apps are running, then runs `restic forget --prune`. That keeps 7 daily, 4 weekly and 6 monthly snapshots each, for apps and photos separately. It also retries every 30 minutes on failure.
+2. When that succeeds, `restic-photos` backs up the photos while the apps are running.
+3. When that succeeds, `restic-prune` removes old snapshots and frees their data. It keeps 7 daily, 8 weekly and 12 monthly snapshots of the apps, and 7 daily, 4 weekly and 6 monthly of the photos.
+
+Steps 2 and 3 also retry every 30 minutes on failure, and wait up to an hour for a lock held by a manual `restic-nas` run.
 
 Snapshots are tagged `apps` or `photos`.
 
@@ -83,7 +86,7 @@ $ podman secret inspect --showsecret --format '{{.SecretData}}' restic-password
 
 ## Install
 
-Replace `nas.home.example.com` in `restic-apps.container` (two places), `restic-photos.container` and `restic-nas`. If you don't run all three apps, remove the missing ones from the `systemctl` lines, otherwise the run fails. Then copy the files. Quadlet doesn't handle timers, so the timer goes into the regular systemd directory. `restic-nas` is a helper for manual restic commands, with the same secrets and repository as the service:
+Replace `nas.home.example.com` in `restic-apps.container` (two places), `restic-photos.container`, `restic-prune.container` (two places) and `restic-nas`. If you don't run all three apps, remove the missing ones from the `systemctl` lines, otherwise the run fails. Then copy the files. Quadlet doesn't handle timers, so the timer goes into the regular systemd directory. `restic-nas` is a helper for manual restic commands, with the same secrets and repository as the service:
 
 ```bash
 $ mkdir -p ~/.config/containers/systemd ~/.config/systemd/user ~/.local/bin
@@ -101,11 +104,11 @@ Create the repository on the NAS (once):
 $ restic-nas init
 ```
 
-Run the first backup by hand while the NAS is on, and follow it. The photos step starts by itself after the apps step. With a large photo library it can take hours, and if the NAS shuts down at 18:00, the next run picks up where it stopped. Later runs are much faster:
+Run the first backup by hand while the NAS is on, and follow it. The photos and prune steps start by themselves after the apps step. With a large photo library it can take hours, and if the NAS shuts down at 18:00, the next run picks up where it stopped. Later runs are much faster:
 
 ```bash
 $ systemctl --user start restic-apps.service
-$ journalctl --user -f -u restic-apps.service -u restic-photos.service
+$ journalctl --user -f -u restic-apps.service -u restic-photos.service -u restic-prune.service
 ```
 
 Then enable the timer:
@@ -134,8 +137,8 @@ $ restic-nas check --read-data-subset=5%
 See the last run, or why it failed:
 
 ```bash
-$ systemctl --user status restic-apps.service restic-photos.service
-$ journalctl --user -u restic-apps.service -u restic-photos.service -n 100
+$ systemctl --user status restic-apps.service restic-photos.service restic-prune.service
+$ journalctl --user -u restic-apps.service -u restic-photos.service -u restic-prune.service -n 100
 ```
 
 ## Restore

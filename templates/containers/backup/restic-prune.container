@@ -1,0 +1,26 @@
+[Unit]
+Description=Restic retention and prune of all backups
+StartLimitIntervalSec=4h
+StartLimitBurst=6
+
+[Container]
+Image=docker.io/restic/restic:latest
+Pull=newer
+HostName=restic-backup
+Volume=restic-cache:/root/.cache/restic:rw
+Secret=restic-password,type=env,target=RESTIC_PASSWORD
+Secret=restic-ssh-key,type=mount,target=/root/.ssh/id_ed25519,mode=0600
+Secret=restic-known-hosts,type=mount,target=/root/.ssh/known_hosts,mode=0644
+Environment=RESTIC_REPOSITORY=sftp:restic@nas.home.example.com:/backup/restic
+Entrypoint=/bin/sh
+# Each forget is limited to its tag, so the policies don't cut into each other.
+# Grouped by tag, so snapshots from before an app was added share one policy.
+# The single prune at the end frees data from both.
+Exec=-c "restic --retry-lock 1h forget --tag apps --group-by host,tags --keep-daily 7 --keep-weekly 8 --keep-monthly 12 && restic --retry-lock 1h forget --tag photos --group-by host,tags --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune"
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/bash -c "exec 3<>/dev/tcp/nas.home.example.com/22"
+Restart=on-failure
+RestartSec=30min
+TimeoutStartSec=2h
