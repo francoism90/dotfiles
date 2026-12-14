@@ -23,7 +23,10 @@
             "Read(~/.config/git/credentials)",
             "Read(~/.config/containers/auth.json)",
             "Read(/run/user/*/containers/auth.json)",
-            "Read(~/.gnupg/**)",
+            "Read(~/.gnupg/**)"
+        ],
+        "deny": [
+            "Bash(gh pr merge*)",
             "Bash(podman secret inspect --showsecret*)"
         ],
         "defaultMode": "auto"
