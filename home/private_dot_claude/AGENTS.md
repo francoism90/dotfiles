@@ -56,6 +56,8 @@ Write commit messages as a short imperative subject without prefixes, like "Add 
 
 Finish every change in a git repo with a branch, a commit, a push and a PR, unless I say it's a draft or experiment. Never merge.
 
+After a large PR or a bug fix is merged in a repo that publishes releases, ask whether to release a new version. Follow the project's release process, and wait for green CI on the commit first.
+
 Use the gh CLI for GitHub questions and operations.
 
 Never mention Claude or other AI agents in commit messages, PR descriptions, PR comments, or issue comments.
