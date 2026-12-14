@@ -46,7 +46,7 @@ Write UI text, error messages, code comments, docs, and PR and issue text in sho
 
 ## Laravel
 
-Use Laravel Boost's docs search if the project has it, otherwise <https://laravel.com/docs>.
+If the project has Laravel Boost, use its MCP tools: `search-docs` for Laravel ecosystem docs, and the database schema, Tinker, log and last-error tools instead of guessing. Otherwise use <https://laravel.com/docs>.
 
 ## Git and GitHub
 
