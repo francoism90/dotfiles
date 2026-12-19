@@ -15,8 +15,8 @@ Environment=RESTIC_REPOSITORY=sftp:restic@nas.home.example.com:/backup/restic
 Entrypoint=/bin/sh
 # Each forget is limited to its tag, so the policies don't cut into each other.
 # Grouped by tag, so snapshots from before an app was added share one policy.
-# The single prune at the end frees data from both.
-Exec=-c "restic --retry-lock 1h forget --tag apps --group-by host,tags --keep-daily 7 --keep-weekly 8 --keep-monthly 12 && restic --retry-lock 1h forget --tag photos --group-by host,tags --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune"
+# The single prune at the end frees data from all of them.
+Exec=-c "restic --retry-lock 1h forget --tag apps --group-by host,tags --keep-daily 7 --keep-weekly 8 --keep-monthly 12 && restic --retry-lock 1h forget --tag nextcloud --group-by host,tags --keep-daily 7 --keep-weekly 8 --keep-monthly 12 && restic --retry-lock 1h forget --tag nextcloud-data --group-by host,tags --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune"
 
 [Service]
 Type=oneshot

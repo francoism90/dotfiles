@@ -1,5 +1,5 @@
 [Unit]
-Description=Restic backup of photos
+Description=Restic backup of Nextcloud users' files
 OnSuccess=restic-prune.service
 StartLimitIntervalSec=4h
 StartLimitBurst=6
@@ -9,14 +9,14 @@ Image=docker.io/restic/restic:latest
 Pull=newer
 SecurityLabelDisable=true
 HostName=restic-backup
-Volume=/var/mnt/photos:/source/photos:ro
+Volume=nextcloud-data:/source/nextcloud-data:ro
 Volume=restic-cache:/root/.cache/restic:rw
 Secret=restic-password,type=env,target=RESTIC_PASSWORD
 Secret=restic-ssh-key,type=mount,target=/root/.ssh/id_ed25519,mode=0600
 Secret=restic-known-hosts,type=mount,target=/root/.ssh/known_hosts,mode=0644
 Environment=RESTIC_REPOSITORY=sftp:restic@nas.home.example.com:/backup/restic
-# Waits for a lock held by a manual restic-nas run
-Exec=--retry-lock 1h backup --tag photos --exclude /source/photos/thumbs --exclude /source/photos/encoded-video /source/photos
+# Waits for a lock held by a manual restic-nas run. Previews are skipped, as Nextcloud can regenerate them.
+Exec=--retry-lock 1h backup --tag nextcloud-data --exclude /source/nextcloud-data/appdata_*/preview /source/nextcloud-data
 
 [Service]
 Type=oneshot

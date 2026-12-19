@@ -1,0 +1,34 @@
+[Unit]
+Description=Restic backup of the Nextcloud config and database
+# Users' files are backed up afterwards, with Nextcloud running again
+OnSuccess=restic-nextcloud-data.service
+StartLimitIntervalSec=4h
+StartLimitBurst=6
+
+[Container]
+Image=docker.io/restic/restic:latest
+Pull=newer
+SecurityLabelDisable=true
+HostName=restic-backup
+Volume=nextcloud-html:/source/nextcloud-html:ro
+Volume=nextcloud-database:/source/nextcloud-database:ro
+Volume=restic-cache:/root/.cache/restic:rw
+Secret=restic-password,type=env,target=RESTIC_PASSWORD
+Secret=restic-ssh-key,type=mount,target=/root/.ssh/id_ed25519,mode=0600
+Secret=restic-known-hosts,type=mount,target=/root/.ssh/known_hosts,mode=0644
+Environment=RESTIC_REPOSITORY=sftp:restic@nas.home.example.com:/backup/restic
+# Only the dump is read from the database volume, not the live database files
+Exec=--retry-lock 1h backup --tag nextcloud /source/nextcloud-html /source/nextcloud-database/nextcloud.dump
+
+[Service]
+Type=oneshot
+# Fail early (and retry) while the NAS is off, before maintenance mode is turned on
+ExecStartPre=/usr/bin/bash -c "exec 3<>/dev/tcp/nas.home.example.com/22"
+# The dump and config.php are taken in maintenance mode, so they match
+ExecStartPre=/usr/bin/podman exec -u www-data systemd-nextcloud-app php occ maintenance:mode --on
+# Written next to the data directory in the database volume
+ExecStartPre=/usr/bin/podman exec -u postgres systemd-nextcloud-database pg_dump -U nextcloud -d nextcloud -Fc -f /var/lib/postgresql/nextcloud.dump
+ExecStopPost=/usr/bin/podman exec -u www-data systemd-nextcloud-app php occ maintenance:mode --off
+Restart=on-failure
+RestartSec=30min
+TimeoutStartSec=1h
