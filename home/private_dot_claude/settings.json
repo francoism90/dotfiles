@@ -18,18 +18,25 @@
             "Read(**/.env.*)",
             "Edit(**/.env)",
             "Edit(**/.env.*)",
-            "Read(~/.config/gh/hosts.yml)",
             "Read(~/.git-credentials)",
-            "Read(~/.config/git/credentials)",
-            "Read(~/.config/containers/auth.json)",
-            "Read(/run/user/*/containers/auth.json)",
-            "Read(~/.gnupg/**)"
+            "Read(//run/user/*/containers/auth.json)",
+            "Read(~/.gnupg/**)",
+            "Read(~/.config/**)",
+            "Edit(~/.config/**)",
+            "Read(~/.var/**)",
+            "Edit(~/.var/**)",
+            "Read(//mnt/**)",
+            "Edit(//mnt/**)",
+            "Read(//var/mnt/**)",
+            "Edit(//var/mnt/**)",
+            "Read(~/mnt/**)",
+            "Edit(~/mnt/**)"
         ],
+        "defaultMode": "auto",
         "deny": [
             "Bash(gh pr merge*)",
             "Bash(podman secret inspect --showsecret*)"
-        ],
-        "defaultMode": "auto"
+        ]
     },
     "switchModelsOnFlag": true,
     "theme": "dark"
