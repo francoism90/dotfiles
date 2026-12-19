@@ -22,12 +22,28 @@
             "Read(~/.git-credentials)",
             "Read(~/.config/git/credentials)",
             "Read(~/.config/containers/auth.json)",
-            "Read(/run/user/*/containers/auth.json)",
-            "Read(~/.gnupg/**)"
+            "Read(//run/user/*/containers/auth.json)",
+            "Read(~/.gnupg/**)",
+            "Read(~/Desktop/**)",
+            "Edit(~/Desktop/**)",
+            "Read(~/Documents/**)",
+            "Edit(~/Documents/**)",
+            "Read(~/Downloads/**)",
+            "Edit(~/Downloads/**)",
+            "Read(~/Music/**)",
+            "Edit(~/Music/**)",
+            "Read(~/Pictures/**)",
+            "Edit(~/Pictures/**)",
+            "Read(~/Videos/**)",
+            "Edit(~/Videos/**)"
         ],
         "deny": [
             "Bash(gh pr merge*)",
-            "Bash(podman secret inspect --showsecret*)"
+            "Bash(podman secret inspect --showsecret*)",
+            "Read(//mnt/**)",
+            "Read(//var/mnt/**)",
+            "Read(//media/**)",
+            "Read(//run/media/**)"
         ],
         "defaultMode": "auto"
     },
