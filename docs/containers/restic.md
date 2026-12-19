@@ -1,16 +1,19 @@
 # Restic
 
-Restic (`backup/`) backs up Vaultwarden, Memos, Homarr and the Immich photos to a Synology NAS over SFTP. Backups are encrypted and deduplicated, so each run only sends what changed.
+Restic (`backup/`) backs up Vaultwarden, Memos, Homarr and Nextcloud to a Synology NAS over SFTP. Backups are encrypted and deduplicated, so each run only sends what changed.
 
-The timer runs on Monday, Wednesday and Friday at 10:30 (Amsterdam time). The NAS is on from 10:00 to 18:00, so this gives it time to boot and leaves room for retries and long runs. Each run has three steps:
+The apps come from [foxws/quadlets](https://github.com/foxws/quadlets), installed with [Pods](https://github.com/foxws/pods). The units use its volume and container names.
+
+The timer runs on Monday, Wednesday and Friday at 10:30 (Amsterdam time). The NAS is on from 10:00 to 18:00, so this gives it time to boot and leaves room for retries and long runs. Each run has four steps:
 
 1. `restic-apps` checks that the NAS is reachable. If it isn't, it fails without stopping anything and retries every 30 minutes, up to 6 times. Otherwise it stops Vaultwarden, Memos and Homarr, so their SQLite databases aren't copied mid-write, backs up their volumes and starts them again, even if the backup failed. This takes seconds.
-2. When that succeeds, `restic-photos` backs up the photos while the apps are running.
-3. When that succeeds, `restic-prune` removes old snapshots and frees their data. It keeps 7 daily, 8 weekly and 12 monthly snapshots of the apps, and 7 daily, 4 weekly and 6 monthly of the photos.
+2. When that succeeds, `restic-nextcloud` checks the NAS again, turns on Nextcloud's maintenance mode, dumps the database and backs up the dump and the `nextcloud-html` volume. It turns maintenance mode off again, even if the backup failed. This takes a minute or two.
+3. When that succeeds, `restic-nextcloud-data` backs up the users' files while Nextcloud is running. A file changed during this run can be slightly out of step with the database. Nextcloud fixes that with `occ files:scan` after a restore.
+4. When that succeeds, `restic-prune` removes old snapshots and frees their data. It keeps 7 daily, 8 weekly and 12 monthly snapshots of the apps and the Nextcloud config, and 7 daily, 4 weekly and 6 monthly of the Nextcloud files.
 
-Steps 2 and 3 also retry every 30 minutes on failure, and wait up to an hour for a lock held by a manual `restic-nas` run.
+Steps 2 to 4 also retry every 30 minutes on failure, and wait up to an hour for a lock held by a manual `restic-nas` run.
 
-Snapshots are tagged `apps` or `photos`.
+Snapshots are tagged `apps`, `nextcloud` or `nextcloud-data`.
 
 Syncthing is not a replacement for this: it syncs deletions and corruption to every device, and has no history.
 
@@ -21,11 +24,13 @@ Syncthing is not a replacement for this: it syncs deletions and corruption to ev
 | Vaultwarden | `vaultwarden-data` volume | Database, attachments, sends and `rsa_key*`. |
 | Memos | `memos-data` volume | SQLite database and uploads. |
 | Homarr | `homarr-appdata` volume | Also keep the `homarr-encryption-key` secret somewhere safe. Without it, a restore can't decrypt the integrations. |
-| Immich | `/var/mnt/photos` | Originals, profile pictures and database dumps. `thumbs/` and `encoded-video/` are skipped, as Immich can regenerate them. |
+| Nextcloud | `nextcloud-html` volume | `config/config.php` (with `secret`, `passwordsalt` and `instanceid`), `custom_apps/` and `themes/`. Without `config.php`, a restore can't log anyone in. |
+| Nextcloud | `nextcloud.dump` in the `nextcloud-database` volume | `pg_dump` of users, shares, calendars, contacts and file metadata. |
+| Nextcloud | `nextcloud-data` volume | Users' files, versions and trash bin. `appdata_*/preview` is skipped, as Nextcloud can regenerate it. |
 
-Immich's Postgres volume isn't copied directly, as a copy of a running database may not be usable. Immich writes its own database dumps to `/var/mnt/photos/backups` instead. Check that they are enabled in Administration → Settings → Backup Settings. The default is daily at 02:00, keeping 14 dumps.
+Nextcloud's Postgres files aren't copied directly, as a copy of a running database may not be usable. The dump is written next to them in the same volume, and only the dump is backed up.
 
-Not backed up: Valkey (cache), the Immich model cache, and Immich's Postgres volume (covered by the dumps).
+Not backed up: Redis (cache) and Nextcloud's live Postgres files (covered by the dump).
 
 ## Prepare the Synology
 
@@ -86,7 +91,7 @@ $ podman secret inspect --showsecret --format '{{.SecretData}}' restic-password
 
 ## Install
 
-Replace `nas.home.example.com` in `restic-apps.container` (two places), `restic-photos.container`, `restic-prune.container` (two places) and `restic-nas`. If you don't run all three apps, remove the missing ones from the `systemctl` lines, otherwise the run fails. Then copy the files. Quadlet doesn't handle timers, so the timer goes into the regular systemd directory. `restic-nas` is a helper for manual restic commands, with the same secrets and repository as the service:
+Replace `nas.home.example.com` in `restic-apps.container`, `restic-nextcloud.container` and `restic-prune.container` (two places each), `restic-nextcloud-data.container` and `restic-nas`. If you don't run all three apps, remove the missing ones from the `Volume=` and `systemctl` lines, otherwise the run fails. Without Nextcloud, set `OnSuccess=restic-prune.service` in `restic-apps.container` and remove the two Nextcloud units. Then copy the files. Quadlet doesn't handle timers, so the timer goes into the regular systemd directory. `restic-nas` is a helper for manual restic commands, with the same secrets and repository as the service:
 
 ```bash
 $ mkdir -p ~/.config/containers/systemd ~/.config/systemd/user ~/.local/bin
@@ -104,11 +109,11 @@ Create the repository on the NAS (once):
 $ restic-nas init
 ```
 
-Run the first backup by hand while the NAS is on, and follow it. The photos and prune steps start by themselves after the apps step. With a large photo library it can take hours, and if the NAS shuts down at 18:00, the next run picks up where it stopped. Later runs are much faster:
+Run the first backup by hand while the NAS is on, and follow it. The Nextcloud and prune steps start by themselves after the apps step. With a lot of files in Nextcloud it can take hours, and if the NAS shuts down at 18:00, the next run picks up where it stopped. Later runs are much faster:
 
 ```bash
 $ systemctl --user start restic-apps.service
-$ journalctl --user -f -u restic-apps.service -u restic-photos.service -u restic-prune.service
+$ journalctl --user -f -u restic-apps.service -u restic-nextcloud.service -u restic-nextcloud-data.service -u restic-prune.service
 ```
 
 Then enable the timer:
@@ -137,13 +142,13 @@ $ restic-nas check --read-data-subset=5%
 See the last run, or why it failed:
 
 ```bash
-$ systemctl --user status restic-apps.service restic-photos.service restic-prune.service
-$ journalctl --user -u restic-apps.service -u restic-photos.service -u restic-prune.service -n 100
+$ systemctl --user status restic-apps.service restic-nextcloud.service restic-nextcloud-data.service restic-prune.service
+$ journalctl --user -u restic-apps.service -u restic-nextcloud.service -u restic-nextcloud-data.service -u restic-prune.service -n 100
 ```
 
 ## Restore
 
-App snapshots contain `/source/vaultwarden`, `/source/memos` and `/source/homarr`; photo snapshots contain `/source/photos`. Pass `--tag` so `latest` picks the right one. Restore one app at a time into its volume. Stop the app first, then restore with `--delete`, so files that weren't in the snapshot are removed. This example restores Memos from the latest snapshot:
+App snapshots contain `/source/vaultwarden`, `/source/memos` and `/source/homarr`. Nextcloud snapshots contain `/source/nextcloud-html` and `/source/nextcloud-database/nextcloud.dump`, and Nextcloud data snapshots `/source/nextcloud-data`. Pass `--tag` so `latest` picks the right one. Restore one app at a time into its volume. Stop the app first, then restore with `--delete`, so files that weren't in the snapshot are removed. This example restores Memos from the latest snapshot:
 
 ```bash
 $ systemctl --user stop memos.service
@@ -160,7 +165,41 @@ $ mkdir ~/restore
 $ RESTIC_MOUNT=$HOME/restore:/target restic-nas restore latest --tag apps --target /target --include /source/memos
 ```
 
-For Immich, restore the photos into `/var/mnt/photos` the same way, with `latest:/source/photos --tag photos` and `RESTIC_MOUNT=/var/mnt/photos:/target`, while the Immich pod is stopped. Then restore the database from the newest dump in `/var/mnt/photos/backups`, following the [Immich backup and restore docs](https://docs.immich.app/administration/backup-and-restore).
+### Nextcloud
+
+Restore the config, files and database together, from snapshots of the same run. Stop the pod and restore both volumes with `--delete`:
+
+```bash
+$ systemctl --user stop nextcloud-pod.service
+$ RESTIC_MOUNT=nextcloud-html:/target restic-nas restore latest:/source/nextcloud-html --tag nextcloud --target /target --delete
+$ RESTIC_MOUNT=nextcloud-data:/target restic-nas restore latest:/source/nextcloud-data --tag nextcloud-data --target /target --delete
+```
+
+Restore the dump into the database volume without `--delete`, as that would remove the database files next to it. Then start only the database and load the dump:
+
+```bash
+$ RESTIC_MOUNT=nextcloud-database:/target restic-nas restore latest:/source/nextcloud-database --tag nextcloud --target /target
+$ systemctl --user start nextcloud-database.service
+$ podman exec -u postgres systemd-nextcloud-database pg_restore --clean --if-exists -U nextcloud -d nextcloud /var/lib/postgresql/nextcloud.dump
+```
+
+Start the pod. The restored `config.php` was saved in maintenance mode, so turn that off. Then rescan the files and tell the desktop clients that the server went back in time, so they don't delete newer files:
+
+```bash
+$ systemctl --user start nextcloud-pod.service
+$ podman exec -u www-data systemd-nextcloud-app php occ maintenance:mode --off
+$ podman exec -u www-data systemd-nextcloud-app php occ files:scan --all
+$ podman exec -u www-data systemd-nextcloud-app php occ maintenance:data-fingerprint
+```
+
+### Old photo snapshots
+
+Snapshots tagged `photos` are from the earlier Immich backup and are no longer pruned. When you no longer need them, list them and remove them by ID:
+
+```bash
+$ restic-nas snapshots --tag photos
+$ restic-nas forget --prune <id> <id>
+```
 
 Test a restore once after setting this up, e.g. Memos into `~/restore`. A backup you have never restored from isn't proven to work.
 

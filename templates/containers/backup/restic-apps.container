@@ -1,7 +1,7 @@
 [Unit]
 Description=Restic backup of app volumes
-# Photos are backed up afterwards, with the apps running again, then old snapshots are pruned
-OnSuccess=restic-photos.service
+# Nextcloud is backed up afterwards, then old snapshots are pruned
+OnSuccess=restic-nextcloud.service
 StartLimitIntervalSec=4h
 StartLimitBurst=6
 
