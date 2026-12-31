@@ -30,6 +30,11 @@ alias upd='ujust update'
 alias fpl='flatpak list'
 alias fpu='flatpak update'
 
+# Zed Preview (skipped inside the Flatpak, which has its own zed command)
+if command -v flatpak >/dev/null; then
+    alias zed='flatpak run dev.zed.Zed-Preview'
+fi
+
 # Podman
 alias pps='podman ps'
 alias ppsa='podman ps -a'
